@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeGate AI — Deep Learning Responsible-Play &amp; Crisis Prevention</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Persistent Crisis Banner -->
+  <div class="crisis-ribbon">
+    <div class="ribbon-inner">
+      <span class="ribbon-dot"></span>
+      <span>
+        <strong>SafeGate AI</strong> — Preventive Deep-Learning Gatekeeper Prototype &amp; Mental Health Safety Layer.
+        If you or someone you know is overwhelmed by gambling debt, help is free &amp; 24/7:
+        <strong>India Tele-MANAS 14416</strong> · <strong>KIRAN 1800-599-0019</strong> · <strong>US/CA 988</strong>
+      </span>
+      <button id="openHelpModalBtn" class="ribbon-btn" type="button">Need Help Now?</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>SafeGate AI</h1>
+          <p>Pre-Play Behavioral Fitness &amp; Suicide-Prevention Middleware</p>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <div class="status-pill" id="modelStatusPill">
+          <span class="pulse"></span>
+          <span id="modelStatusText">Keras MLP Loaded</span>
+        </div>
+        <div class="metric-pill">
+          Test Accuracy: <strong id="headerAccuracy">--%</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="gatekeeper" type="button">1. Pre-Play Fitness Gate</button>
+      <button class="tab" data-tab="guardian" type="button">2. Live Session Guardian</button>
+      <button class="tab" data-tab="architecture" type="button">3. Deep Learning Insights</button>
+      <button class="tab" data-tab="audit" type="button">4. Audit Log &amp; Ethics</button>
+    </nav>
+
+    <!-- TAB 1: PRE-PLAY FITNESS GATE -->
+    <main id="tab-gatekeeper" class="tab-panel active">
+      <!-- Demo Personas -->
+      <section class="card scenario-bar">
+        <div class="section-head">
+          <div>
+            <h2>Quick Demo Personas</h2>
+            <p class="muted">Click any real-world ground-level scenario to populate behavioral telemetry and run the Neural Network.</p>
+          </div>
+        </div>
+        <div id="scenarioGrid" class="scenario-grid"></div>
+      </section>
+
+      <div class="two-col">
+        <!-- Left: Telemetry & Screening Form -->
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2>User Behavioral &amp; Wellness Signals</h2>
+              <p class="muted">10 features fed into the TensorFlow/Keras Multi-Layer Perceptron.</p>
+            </div>
+          </div>
+
+          <form id="assessmentForm" class="form-grid">
+            <div class="slider-field">
+              <div class="field-top">
+                <label for="spend_to_income_pct">Monthly Income Spent on Betting (%)</label>
+                <span class="val-chip" id="val_spend_to_income_pct">12%</span>
+              </div>
+              <input type="range" id="spend_to_income_pct" min="0" max="100" step="1" value="12" />
+            </div>
+
+            <div class="slider-field">
+              <div class="field-top">
+                <label for="loss_chasing_score">Loss-Chasing Urge (0–10)</label>
+                <span class="val-chip" id="val_loss_chasing_score">2.0</span>
+              </div>
+              <input type="range" id="loss_chasing_score" min="0" max="10" step="0.5" value="2" />
+            </div>
+
+            <div class="slider-field">
+              <div class="field-top">
+                <label for="late_night_sessions">Late-Night Sessions (11 PM–5 AM, past 14d)</label>
+                <span class="val-chip" id="val_late_night_sessions">1</span>
+              </div>
+              <input type="range" id="late_night_sessions" min="0" max="14" step="1" value="1" />
+            </div>
+
+            <div class="slider-field">
+              <div class="field-top">
+                <label for="session_hours_per_day">Average Daily Time on Apps (hrs)</label>
+                <span class="val-chip" id="val_session_hours_per_day">1.0 hrs</span>
+              </div>
+              <input type="range" id="session_hours_per_day" min="0" max="16" step="0.5" value="1" />
+            </div>
+
+            <div class="slider-field">
+              <div class="field-top">
+                <label for="sleep_deprivation_score">Sleep Deprivation / Exhaustion (0–10)</label>
+                <span class="val-chip" id="val_sleep_deprivation_score">2.0</span>
+              </div>
+              <input type="range" id="sleep_deprivation_score" min="0" max="10" step="0.5" value="2" />
+            </div>
+
+            <div class="slider-field">
+              <div class="field-top">
+                <label for="emotional_distress_score">Emotional Distress / Hopelessness (0–10)</label>
+                <span class="val-chip" id="val_emotional_distress_score">1.5</span>
+              </div>
+              <input type="range" id="emotional_distress_score" min="0" max="10" step="0.5" value="1.5" />
+            </div>
+
+            <div class="slider-field">
+              <div class="field-top">
+                <label for="impulsivity_spike">Sudden Bet-Size Escalation (0–10)</label>
+                <span class="val-chip" id="val_impulsivity_spike">1.5</span>
+              </div>
+              <input type="range" id="impulsivity_spike" min="0" max="10" step="0.5" value="1.5" />
+            </div>
+
+            <div class="slider-field">
+              <div class="field-top">
+                <label for="consecutive_loss_days">Consecutive Loss Streak (days)</label>
+                <span class="val-chip" id="val_consecutive_loss_days">1 d</span>
+              </div>
+              <input type="range" id="consecutive_loss_days" min="0" max="30" step="1" value="1" />
+            </div>
+
+            <div class="toggle-row">
+              <label class="toggle-card">
+                <input type="checkbox" id="borrowed_money_flag" />
+                <div>
+                  <strong>Borrowed / Loaned / Tuition Funds Used</strong>
+                  <small>Used money meant for essentials, loans, or borrowed from friends</small>
+                </div>
+              </label>
+
+              <label class="toggle-card danger-toggle">
+                <input type="checkbox" id="self_harm_ideation_flag" />
+                <div>
+                  <strong>Acute Hopelessness / Self-Harm Thoughts</strong>
+                  <small>Triggers deterministic Hybrid-AI emergency safety override</small>
+                </div>
+              </label>
+            </div>
+
+            <button type="submit" class="primary-btn" id="runCheckBtn">
+              Run Deep Learning Fitness Check
+            </button>
+          </form>
+        </section>
+
+        <!-- Right: Simulated Platform Gate & Explainable Output -->
+        <section class="stack">
+          <div class="card verdict-card" id="verdictCard">
+            <div class="verdict-top">
+              <div>
+                <span class="verdict-eyebrow">GAMBLING SITE ACCESS GATE DECISION</span>
+                <h2 id="verdictTitle">Awaiting Screening</h2>
+              </div>
+              <div class="risk-dial" id="riskDial">
+                <span id="riskScoreValue">--</span>
+                <small>RISK / 100</small>
+              </div>
+            </div>
+
+            <div id="overrideBanner" class="override-banner hidden"></div>
+
+            <p id="verdictSummary" class="verdict-summary">
+              Adjust behavioral signals or select a demo persona to evaluate user fitness before site access.
+            </p>
+
+            <!-- Simulated Website Gate Preview -->
+            <div class="site-gate-preview" id="siteGatePreview">
+              <div class="browser-bar">
+                <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                <span class="url-bar">https://demo-wagering-site.local/deposit</span>
+              </div>
+              <div class="gate-screen" id="gateScreen">
+                <strong id="gateScreenStatus">GATE STANDBY</strong>
+                <p id="gateScreenMsg">SafeGate middleware checks user fitness before unlocking deposits.</p>
+              </div>
+            </div>
+
+            <!-- Neural Network Softmax Probabilities -->
+            <div class="sub-section">
+              <h3>Neural Network Class Probabilities (Softmax)</h3>
+              <div class="prob-bars">
+                <div class="prob-row">
+                  <span>FIT (Low Risk)</span>
+                  <div class="bar-track"><div class="bar-fill fit" id="probFitBar" style="width: 0%"></div></div>
+                  <strong id="probFitPct">0%</strong>
+                </div>
+                <div class="prob-row">
+                  <span>AT-RISK (Cool-Down)</span>
+                  <div class="bar-track"><div class="bar-fill risk" id="probRiskBar" style="width: 0%"></div></div>
+                  <strong id="probRiskPct">0%</strong>
+                </div>
+                <div class="prob-row">
+                  <span>UNFIT (Critical Lock)</span>
+                  <div class="bar-track"><div class="bar-fill critical" id="probCritBar" style="width: 0%"></div></div>
+                  <strong id="probCritPct">0%</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Explainable AI (XAI) Top Risk Drivers -->
+            <div class="sub-section">
+              <h3>Why the AI Made This Decision (XAI Attribution)</h3>
+              <div id="driversList" class="drivers-list">
+                <p class="muted">Run an assessment to see counterfactual feature impact.</p>
+              </div>
+            </div>
+
+            <!-- Actionable Recommendations -->
+            <div class="sub-section">
+              <h3>Protective Actions</h3>
+              <ul id="recommendationsList" class="rec-list"></ul>
+            </div>
+          </div>
+
+          <!-- Crisis Care & Cool-Down Module (shown for AT_RISK or UNFIT_CRITICAL) -->
+          <div class="card intervention-card hidden" id="interventionCard">
+            <div class="section-head">
+              <div>
+                <h2>Immediate Care &amp; Grounding Mode</h2>
+                <p class="muted">Designed to interrupt impulsive spirals and connect a distressed user to real support.</p>
+              </div>
+            </div>
+
+            <div class="intervention-grid">
+              <!-- Breathing Reset -->
+              <div class="breathing-box">
+                <h3>4-7-8 Calming Reset</h3>
+                <div class="breath-circle" id="breathCircle">
+                  <span id="breathPhase">Ready</span>
+                </div>
+                <button type="button" class="secondary-btn" id="toggleBreathBtn">Start 60s Breathing Reset</button>
+              </div>
+
+              <!-- Trusted Contact & Lock -->
+              <div class="support-actions">
+                <h3>Protective Lock &amp; Trusted Contact</h3>
+                <div class="cooldown-box">
+                  <span>Access Lock Remaining:</span>
+                  <strong id="cooldownDisplay">30:00</strong>
+                </div>
+                <label class="small-label" for="trustedContactInput">Trusted Friend / Family Contact (Demo Alert)</label>
+                <div class="inline-form">
+                  <input type="text" id="trustedContactInput" placeholder="e.g., Elder Brother (+91-98xxx)" />
+                  <button type="button" class="secondary-btn" id="sendTrustedAlertBtn">Simulate Care Alert</button>
+                </div>
+                <p id="trustedAlertStatus" class="muted small-note"></p>
+              </div>
+            </div>
+
+            <div class="sub-section">
+              <h3>Verified Free &amp; Confidential Helplines</h3>
+              <div id="helplineCards" class="helpline-grid"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 2: LIVE SESSION GUARDIAN -->
+    <main id="tab-guardian" class="tab-panel">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2>Live Session Guardian Simulator</h2>
+            <p class="muted">
+              Simulates a player inside a wagering session over 10 time steps. As late-night hours, rapid losses,
+              and bet-size chasing escalate, SafeGate AI re-scores the session in real time and automatically locks the site before catastrophe.
+            </p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="primary-btn" id="startSimBtn">Start Spiral Simulation</button>
+            <button type="button" class="secondary-btn" id="resetSimBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="sim-stats">
+          <div class="stat-box"><span>Session Step</span><strong id="simStep">0 / 10</strong></div>
+          <div class="stat-box"><span>Simulated Time</span><strong id="simTime">10:30 PM</strong></div>
+          <div class="stat-box"><span>Cumulative Loss</span><strong id="simLoss">₹0</strong></div>
+          <div class="stat-box"><span>AI Risk Score</span><strong id="simRisk">-- / 100</strong></div>
+          <div class="stat-box"><span>Gate Status</span><strong id="simGate">STANDBY</strong></div>
+        </div>
+
+        <div class="sim-chart-wrap">
+          <canvas id="simChart" width="900" height="240"></canvas>
+        </div>
+
+        <div id="simLog" class="sim-log">
+          <p class="muted">Click "Start Spiral Simulation" to watch the Keras Neural Network detect loss-chasing in real time.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: DEEP LEARNING INSIGHTS -->
+    <main id="tab-architecture" class="tab-panel">
+      <div class="two-col">
+        <section class="card">
+          <h2>Neural Network Architecture (Keras MLP)</h2>
+          <p class="muted">Trained on 3,600 ground-level behavioral profiles across 3 risk classes using StandardScaler + Adam + EarlyStopping.</p>
+          <div id="archDiagram" class="arch-diagram"></div>
+
+          <div class="model-kpi-grid" id="modelKpiGrid"></div>
+        </section>
+
+        <section class="card">
+          <h2>Training Curves &amp; Confusion Matrix</h2>
+          <p class="muted">Real metrics exported directly from <code>model/train_model.py</code>.</p>
+          <canvas id="trainingChart" width="540" height="240"></canvas>
+
+          <h3 class="mt-16">Test Set Confusion Matrix</h3>
+          <div id="confusionMatrixWrap"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 4: AUDIT LOG & ETHICS -->
+    <main id="tab-audit" class="tab-panel">
+      <div class="two-col">
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2>Recent Screening Audit Log (SQLite)</h2>
+              <p class="muted">Anonymized decisions logged locally in <code>data/assessments.db</code>.</p>
+            </div>
+            <button type="button" class="secondary-btn" id="refreshHistoryBtn">Refresh</button>
+          </div>
+          <div class="audit-summary" id="auditSummary"></div>
+          <div class="table-wrap">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Time (UTC)</th>
+                  <th>Context</th>
+                  <th>Verdict</th>
+                  <th>Risk</th>
+                  <th>Top Driver</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Engineering Design &amp; Ethical Guardrails</h2>
+          <div class="ethics-list">
+            <div class="ethics-item">
+              <h3>1. Hybrid AI (Deep Learning + Safety Rules)</h3>
+              <p>A pure neural network outputs probabilities. For suicide prevention, SafeGate pairs the Keras MLP with deterministic safety overrides so explicit self-harm distress can never be misclassified as safe.</p>
+            </div>
+            <div class="ethics-item">
+              <h3>2. Explainable AI (XAI) Over Black-Box Decisions</h3>
+              <p>Instead of saying "Blocked" with no reason, SafeGate runs counterfactual perturbation across all 10 features to explain exactly what drove the risk score (e.g., borrowed money or late-night loss chasing).</p>
+            </div>
+            <div class="ethics-item">
+              <h3>3. Real-World Deployment Path</h3>
+              <p>Can run as an API middleware inside payment/UPI gateways and licensed gaming apps, or as a browser extension checking local behavioral telemetry before opening betting sites.</p>
+            </div>
+            <div class="ethics-item">
+              <h3>4. Clinical Disclaimer</h3>
+              <p>This 1st-year engineering prototype uses synthetic training data for demonstration and education. It is a preventive safety layer—not a clinical diagnostic tool.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Crisis Help Modal -->
+  <div id="helpModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Free, Confidential Crisis Support</h2>
+        <button id="closeHelpModalBtn" type="button" class="icon-btn">&times;</button>
+      </div>
+      <p class="muted">
+        Financial losses and gambling pressure are temporary, even when they feel overwhelming.
+        Please speak with someone right now:
+      </p>
+      <div id="modalHelplines" class="helpline-grid"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

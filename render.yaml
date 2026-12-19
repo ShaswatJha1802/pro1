@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: safegate-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: TF_CPP_MIN_LOG_LEVEL
+        value: "2"
+      - key: SAFEGATE_DATA_DIR
+        value: "/tmp/safegate_data"

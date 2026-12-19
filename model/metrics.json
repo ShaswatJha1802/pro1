@@ -1,0 +1,185 @@
+{
+  "model_name": "SafeGate MLP (TensorFlow / Keras)",
+  "architecture": [
+    {
+      "layer": "Input",
+      "units": 10,
+      "activation": "linear"
+    },
+    {
+      "layer": "Dense 1",
+      "units": 64,
+      "activation": "ReLU + Dropout(0.20)"
+    },
+    {
+      "layer": "Dense 2",
+      "units": 32,
+      "activation": "ReLU + Dropout(0.15)"
+    },
+    {
+      "layer": "Dense 3",
+      "units": 16,
+      "activation": "ReLU"
+    },
+    {
+      "layer": "Output",
+      "units": 3,
+      "activation": "Softmax"
+    }
+  ],
+  "total_parameters": 3363,
+  "dataset_size": 3600,
+  "train_size": 2880,
+  "test_size": 720,
+  "epochs_trained": 12,
+  "test_accuracy": 0.9917,
+  "confusion_matrix": [
+    [
+      240,
+      0,
+      0
+    ],
+    [
+      2,
+      234,
+      4
+    ],
+    [
+      0,
+      0,
+      240
+    ]
+  ],
+  "class_labels": [
+    "FIT",
+    "AT_RISK",
+    "UNFIT_CRITICAL"
+  ],
+  "classification_report": {
+    "FIT": {
+      "precision": 0.9917355371900827,
+      "recall": 1.0,
+      "f1-score": 0.995850622406639,
+      "support": 240.0
+    },
+    "AT_RISK": {
+      "precision": 1.0,
+      "recall": 0.975,
+      "f1-score": 0.9873417721518988,
+      "support": 240.0
+    },
+    "UNFIT_CRITICAL": {
+      "precision": 0.9836065573770492,
+      "recall": 1.0,
+      "f1-score": 0.9917355371900827,
+      "support": 240.0
+    },
+    "accuracy": 0.9916666666666667,
+    "macro avg": {
+      "precision": 0.9917806981890439,
+      "recall": 0.9916666666666667,
+      "f1-score": 0.9916426439162068,
+      "support": 720.0
+    },
+    "weighted avg": {
+      "precision": 0.9917806981890439,
+      "recall": 0.9916666666666667,
+      "f1-score": 0.9916426439162068,
+      "support": 720.0
+    }
+  },
+  "history": {
+    "accuracy": [
+      0.8252,
+      0.971,
+      0.9816,
+      0.9861,
+      0.9869,
+      0.9906,
+      0.9926,
+      0.9898,
+      0.9906,
+      0.9914,
+      0.9931,
+      0.9869
+    ],
+    "val_accuracy": [
+      0.9745,
+      0.9931,
+      0.9907,
+      0.9931,
+      0.9931,
+      0.9977,
+      0.9931,
+      0.9931,
+      0.9977,
+      0.9954,
+      0.9954,
+      0.9954
+    ],
+    "loss": [
+      0.4995,
+      0.0932,
+      0.0496,
+      0.0438,
+      0.0305,
+      0.0308,
+      0.0231,
+      0.024,
+      0.0266,
+      0.0253,
+      0.021,
+      0.0261
+    ],
+    "val_loss": [
+      0.0999,
+      0.0264,
+      0.0172,
+      0.0117,
+      0.0116,
+      0.0076,
+      0.0116,
+      0.0101,
+      0.0109,
+      0.0107,
+      0.0093,
+      0.0117
+    ]
+  },
+  "feature_names": [
+    "spend_to_income_pct",
+    "loss_chasing_score",
+    "late_night_sessions",
+    "session_hours_per_day",
+    "borrowed_money_flag",
+    "sleep_deprivation_score",
+    "emotional_distress_score",
+    "impulsivity_spike",
+    "self_harm_ideation_flag",
+    "consecutive_loss_days"
+  ],
+  "feature_means": [
+    33.7553,
+    5.0087,
+    4.6122,
+    3.9783,
+    0.375,
+    5.0512,
+    4.9182,
+    4.9613,
+    0.1785,
+    6.9306
+  ],
+  "feature_scales": [
+    26.3703,
+    2.8201,
+    3.835,
+    3.3713,
+    0.4841,
+    2.8033,
+    2.9544,
+    2.8371,
+    0.3829,
+    6.1296
+  ]
+}
