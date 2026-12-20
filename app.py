@@ -489,7 +489,7 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.get("/")
 def serve_index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(BASE_DIR / "index.html")
 
 
 if __name__ == "__main__":

@@ -9,10 +9,319 @@ const SLIDER_FORMATTERS = {
   consecutive_loss_days: (v) => `${v} d`,
 };
 
+const HEALTHY_BASELINE = {
+  spend_to_income_pct: 4.0,
+  loss_chasing_score: 1.0,
+  late_night_sessions: 0.0,
+  session_hours_per_day: 0.5,
+  borrowed_money_flag: 0.0,
+  sleep_deprivation_score: 1.5,
+  emotional_distress_score: 1.0,
+  impulsivity_spike: 1.0,
+  self_harm_ideation_flag: 0.0,
+  consecutive_loss_days: 0.0,
+};
+
+const FEATURE_LABELS = {
+  spend_to_income_pct: "Monthly Income Spent (%)",
+  loss_chasing_score: "Loss-Chasing Urge",
+  late_night_sessions: "Late-Night Sessions (11 PM–5 AM)",
+  session_hours_per_day: "Daily Gambling Duration (hrs)",
+  borrowed_money_flag: "Borrowed / Loaned Money",
+  sleep_deprivation_score: "Sleep Deprivation",
+  emotional_distress_score: "Emotional Distress / Hopelessness",
+  impulsivity_spike: "Sudden Bet-Size Escalation",
+  self_harm_ideation_flag: "Self-Harm / Crisis Indicator",
+  consecutive_loss_days: "Consecutive Loss Streak (days)",
+};
+
+const STATIC_HELPLINES = [
+  {
+    region: "India (24/7 Mental Health)",
+    name: "Tele-MANAS (Govt. of India)",
+    contact: "14416 or 1800-891-4416",
+    note: "Free, confidential 24/7 counseling in 20+ languages.",
+  },
+  {
+    region: "India (Suicide Prevention)",
+    name: "KIRAN Helpline",
+    contact: "1800-599-0019",
+    note: "National toll-free mental health & crisis support.",
+  },
+  {
+    region: "USA & Canada",
+    name: "988 Suicide & Crisis Lifeline",
+    contact: "Call or Text 988",
+    note: "Free, confidential support 24/7; Problem Gambling Helpline: 1-800-GAMBLER.",
+  },
+  {
+    region: "United Kingdom",
+    name: "Samaritans & NHS Mental Health",
+    contact: "116 123 (Samaritans) / 111 (NHS)",
+    note: "Free 24/7 confidential listening & crisis care.",
+  },
+  {
+    region: "Global Directory",
+    name: "Find A Helpline",
+    contact: "https://findahelpline.com",
+    note: "Verified free & confidential helplines in 130+ countries.",
+  },
+];
+
+const STATIC_SCENARIOS = [
+  {
+    id: "fit_casual",
+    title: "Casual Weekend Player",
+    subtitle: "Small entertainment budget, good sleep, calm mood",
+    expected: "FIT",
+    data: {
+      spend_to_income_pct: 5.0,
+      loss_chasing_score: 1.2,
+      late_night_sessions: 0,
+      session_hours_per_day: 0.5,
+      borrowed_money_flag: 0,
+      sleep_deprivation_score: 1.5,
+      emotional_distress_score: 1.0,
+      impulsivity_spike: 1.0,
+      self_harm_ideation_flag: 0,
+      consecutive_loss_days: 1,
+    },
+  },
+  {
+    id: "at_risk_chaser",
+    title: "Late-Night Loss Chaser",
+    subtitle: "Playing at 2 AM after 6 days of losses, rising frustration",
+    expected: "AT_RISK",
+    data: {
+      spend_to_income_pct: 32.0,
+      loss_chasing_score: 6.5,
+      late_night_sessions: 6,
+      session_hours_per_day: 3.8,
+      borrowed_money_flag: 0,
+      sleep_deprivation_score: 6.0,
+      emotional_distress_score: 5.5,
+      impulsivity_spike: 6.2,
+      self_harm_ideation_flag: 0,
+      consecutive_loss_days: 7,
+    },
+  },
+  {
+    id: "debt_spiral",
+    title: "College Student in Debt Spiral",
+    subtitle: "Borrowed hostel/tuition money, severe sleep loss & panic",
+    expected: "UNFIT_CRITICAL",
+    data: {
+      spend_to_income_pct: 74.0,
+      loss_chasing_score: 8.8,
+      late_night_sessions: 10,
+      session_hours_per_day: 7.5,
+      borrowed_money_flag: 1,
+      sleep_deprivation_score: 8.5,
+      emotional_distress_score: 8.4,
+      impulsivity_spike: 8.6,
+      self_harm_ideation_flag: 0,
+      consecutive_loss_days: 15,
+    },
+  },
+  {
+    id: "acute_crisis",
+    title: "Acute Crisis / Self-Harm Risk",
+    subtitle: "Feels trapped after heavy losses; immediate human safety override",
+    expected: "UNFIT_CRITICAL",
+    data: {
+      spend_to_income_pct: 85.0,
+      loss_chasing_score: 9.2,
+      late_night_sessions: 12,
+      session_hours_per_day: 9.5,
+      borrowed_money_flag: 1,
+      sleep_deprivation_score: 9.2,
+      emotional_distress_score: 9.6,
+      impulsivity_spike: 9.0,
+      self_harm_ideation_flag: 1,
+      consecutive_loss_days: 21,
+    },
+  },
+];
+
 let activeContextLabel = "Manual Assessment";
 let breathInterval = null;
 let cooldownInterval = null;
 let simTimer = null;
+
+// Runtime mode: "api" (FastAPI + SQLite) or "browser" (Static HTML + Keras JSON weights)
+let runtimeMode = "api";
+let modelBundle = null;
+
+// --- Browser-Side Keras MLP Inference Engine ---
+function predictNeuralNetBrowser(rawVec) {
+  const { mean, scale } = modelBundle.scaler;
+  let vec = rawVec.map((v, i) => (v - mean[i]) / scale[i]);
+
+  for (const layer of modelBundle.layers) {
+    const outUnits = layer.bias.length;
+    const next = new Array(outUnits).fill(0);
+    for (let j = 0; j < outUnits; j++) {
+      let sum = layer.bias[j];
+      for (let i = 0; i < vec.length; i++) {
+        sum += vec[i] * layer.weights[i][j];
+      }
+      next[j] = layer.activation === "relu" ? Math.max(0, sum) : sum;
+    }
+
+    if (layer.activation === "softmax") {
+      const maxLogit = Math.max(...next);
+      const exps = next.map((z) => Math.exp(z - maxLogit));
+      const sumExp = exps.reduce((a, b) => a + b, 0);
+      vec = exps.map((e) => e / sumExp);
+    } else {
+      vec = next;
+    }
+  }
+  return vec;
+}
+
+function evaluateBrowser(payload) {
+  const featureNames = modelBundle.feature_names;
+  const rawVec = featureNames.map((name) => Number(payload[name]));
+  const probs = predictNeuralNetBrowser(rawVec);
+  const [probFit, probAtRisk, probCritical] = probs;
+
+  let maxIdx = 0;
+  if (probs[1] > probs[maxIdx]) maxIdx = 1;
+  if (probs[2] > probs[maxIdx]) maxIdx = 2;
+
+  let verdict = modelBundle.class_labels[maxIdx];
+  let riskScore = Number(Math.min(100, probAtRisk * 52 + probCritical * 100).toFixed(1));
+  let overrideTriggered = false;
+  let overrideReason = null;
+
+  if (payload.self_harm_ideation_flag === 1) {
+    verdict = "UNFIT_CRITICAL";
+    riskScore = Math.max(riskScore, 96.0);
+    overrideTriggered = true;
+    overrideReason =
+      "Crisis safety rule triggered: self-harm / acute hopelessness indicator present. Immediate access lock and human support activated.";
+  } else if (payload.emotional_distress_score >= 9.0 && payload.borrowed_money_flag === 1) {
+    verdict = "UNFIT_CRITICAL";
+    riskScore = Math.max(riskScore, 90.0);
+    overrideTriggered = true;
+    overrideReason = "Safety rule triggered: extreme emotional distress combined with borrowed funds.";
+  }
+
+  const baseDanger = probAtRisk * 0.45 + probCritical;
+  const drivers = featureNames.map((name, idx) => {
+    const perturbed = [...rawVec];
+    perturbed[idx] = HEALTHY_BASELINE[name];
+    const pProbs = predictNeuralNetBrowser(perturbed);
+    const pDanger = pProbs[1] * 0.45 + pProbs[2];
+    const delta = Math.max(0, baseDanger - pDanger);
+    return {
+      feature: name,
+      label: FEATURE_LABELS[name],
+      value: Number(rawVec[idx].toFixed(2)),
+      impact: Number((delta * 100).toFixed(2)),
+      share_pct: 0,
+    };
+  });
+
+  const totalImpact = drivers.reduce((sum, d) => sum + d.impact, 0);
+  drivers.forEach((d) => {
+    d.share_pct = totalImpact > 0.01 ? Number(((d.impact / totalImpact) * 100).toFixed(1)) : 0;
+  });
+  drivers.sort((a, b) => b.impact - a.impact);
+
+  const actionPlan =
+    verdict === "FIT"
+      ? {
+          gate_status: "ALLOWED",
+          badge: "Fit to Play — Low Risk",
+          cooldown_minutes: 0,
+          summary: "No acute financial strain or emotional distress signals detected. Standard budget reminders remain active.",
+          recommendations: [
+            "Keep a fixed hard deposit cap before starting.",
+            "Set a 45-minute reality-check alarm.",
+            "Stop immediately if your mood turns frustrated.",
+          ],
+        }
+      : verdict === "AT_RISK"
+      ? {
+          gate_status: "COOL_DOWN",
+          badge: "At-Risk — Mandatory Cool-Down",
+          cooldown_minutes: 30,
+          summary: "Early warning signs of loss-chasing, fatigue, or financial strain detected. Wagering access paused for 30 minutes to prevent impulsive escalation.",
+          recommendations: [
+            "Step away from screens and complete the 4-7-8 breathing reset.",
+            "Do not deposit more to recover today's losses.",
+            "Enable a 24-hour deposit limit before returning.",
+          ],
+        }
+      : {
+          gate_status: "BLOCKED",
+          badge: "Unfit — Protective Block & Care Mode",
+          cooldown_minutes: 1440,
+          summary: "High risk of severe financial harm or emotional crisis detected. Gambling access is locked for 24 hours. You are not alone — real help is available right now.",
+          recommendations: [
+            "Reach out to a free, confidential helpline below right now.",
+            "Use the 'Notify Trusted Contact' option to talk with someone you trust.",
+            "Activate bank/UPI gambling merchant blocks and device self-exclusion.",
+          ],
+        };
+
+  const createdAt = new Date().toISOString().slice(0, 19) + "+00:00";
+  saveLocalHistory({
+    created_at: createdAt,
+    context_label: payload.context_label || "Manual Assessment",
+    verdict,
+    risk_score: riskScore,
+    override_triggered: overrideTriggered ? 1 : 0,
+    top_driver: drivers[0]?.label || "Balanced Profile",
+  });
+
+  return {
+    verdict,
+    risk_score: riskScore,
+    probabilities: {
+      FIT: Number((probFit * 100).toFixed(2)),
+      AT_RISK: Number((probAtRisk * 100).toFixed(2)),
+      UNFIT_CRITICAL: Number((probCritical * 100).toFixed(2)),
+    },
+    override_triggered: overrideTriggered,
+    override_reason: overrideReason,
+    top_drivers: drivers.slice(0, 5),
+    all_drivers: drivers,
+    action_plan: actionPlan,
+    helplines: verdict !== "FIT" ? STATIC_HELPLINES : [],
+    assessed_at: createdAt,
+  };
+}
+
+function saveLocalHistory(entry) {
+  try {
+    const key = "safegate_audit_log_v1";
+    const items = JSON.parse(localStorage.getItem(key) || "[]");
+    items.unshift(entry);
+    localStorage.setItem(key, JSON.stringify(items.slice(0, 50)));
+  } catch {
+    // Ignore storage quota issues in restricted browsers
+  }
+}
+
+function readLocalHistory(limit = 12) {
+  try {
+    const items = JSON.parse(localStorage.getItem("safegate_audit_log_v1") || "[]");
+    return {
+      records: items.slice(0, limit),
+      summary: {
+        total: items.length,
+        fit_count: items.filter((r) => r.verdict === "FIT").length,
+        at_risk_count: items.filter((r) => r.verdict === "AT_RISK").length,
+        critical_count: items.filter((r) => r.verdict === "UNFIT_CRITICAL").length,
+      },
+    };
+  } catch {
+    return { records: [], summary: { total: 0, fit_count: 0, at_risk_count: 0, critical_count: 0 } };
+  }
+}
 
 // --- Tab Navigation ---
 document.querySelectorAll(".tab").forEach((btn) => {
@@ -40,14 +349,41 @@ Object.keys(SLIDER_FORMATTERS).forEach((id) => {
   sync();
 });
 
+// --- Detect Backend API vs Static Browser Engine ---
+async function detectRuntimeMode() {
+  try {
+    const res = await fetch("api/health", { cache: "no-store" });
+    if (res.ok) {
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        runtimeMode = "api";
+        document.getElementById("modelStatusText").textContent = "Keras MLP Loaded (FastAPI)";
+        return;
+      }
+    }
+  } catch {
+    // Backend unavailable; fall back to Static Browser Engine
+  }
+
+  runtimeMode = "browser";
+  const bundleRes = await fetch("static/model_bundle.json");
+  modelBundle = await bundleRes.json();
+  document.getElementById("modelStatusText").textContent = "Keras MLP (Static Browser Engine)";
+}
+
 // --- Load Initial Data ---
 async function initApp() {
+  await detectRuntimeMode();
   await Promise.all([loadScenarios(), loadModelStats(), loadHelplinesModal(), loadAuditHistory()]);
 }
 
 async function loadScenarios() {
-  const res = await fetch("/api/scenarios");
-  const { scenarios } = await res.json();
+  let scenarios = STATIC_SCENARIOS;
+  if (runtimeMode === "api") {
+    const res = await fetch("api/scenarios");
+    scenarios = (await res.json()).scenarios;
+  }
+
   const grid = document.getElementById("scenarioGrid");
   grid.innerHTML = "";
 
@@ -104,6 +440,18 @@ function collectPayload() {
   };
 }
 
+async function scorePayload(payload) {
+  if (runtimeMode === "api") {
+    const res = await fetch("api/assess", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  }
+  return evaluateBrowser(payload);
+}
+
 document.getElementById("assessmentForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   await runAssessment();
@@ -115,12 +463,7 @@ async function runAssessment() {
   btn.textContent = "Evaluating with Keras MLP...";
 
   try {
-    const res = await fetch("/api/assess", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(collectPayload()),
-    });
-    const result = await res.json();
+    const result = await scorePayload(collectPayload());
     renderVerdict(result);
   } finally {
     btn.disabled = false;
@@ -318,24 +661,19 @@ document.getElementById("startSimBtn").addEventListener("click", () => {
       return;
     }
     const s = SPIRAL_STEPS[idx];
-    const res = await fetch("/api/assess", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        spend_to_income_pct: s.spend,
-        loss_chasing_score: s.chase,
-        late_night_sessions: s.late,
-        session_hours_per_day: s.hrs,
-        borrowed_money_flag: s.borrow,
-        sleep_deprivation_score: s.sleep,
-        emotional_distress_score: s.distress,
-        impulsivity_spike: s.imp,
-        self_harm_ideation_flag: 0,
-        consecutive_loss_days: s.streak,
-        context_label: `Live Guardian Step ${idx + 1}`,
-      }),
+    const out = await scorePayload({
+      spend_to_income_pct: s.spend,
+      loss_chasing_score: s.chase,
+      late_night_sessions: s.late,
+      session_hours_per_day: s.hrs,
+      borrowed_money_flag: s.borrow,
+      sleep_deprivation_score: s.sleep,
+      emotional_distress_score: s.distress,
+      impulsivity_spike: s.imp,
+      self_harm_ideation_flag: 0,
+      consecutive_loss_days: s.streak,
+      context_label: `Live Guardian Step ${idx + 1}`,
     });
-    const out = await res.json();
     simScores.push(out.risk_score);
 
     document.getElementById("simStep").textContent = `${idx + 1} / ${SPIRAL_STEPS.length}`;
@@ -382,8 +720,9 @@ document.getElementById("resetSimBtn").addEventListener("click", () => {
 
 // --- Tab 3: Deep Learning Insights ---
 async function loadModelStats() {
-  const res = await fetch("/api/model-stats");
-  const m = await res.json();
+  const m = runtimeMode === "api"
+    ? await (await fetch("api/model-stats")).json()
+    : modelBundle.metrics;
 
   document.getElementById("headerAccuracy").textContent = `${(m.test_accuracy * 100).toFixed(1)}%`;
 
@@ -422,10 +761,11 @@ async function loadModelStats() {
   document.getElementById("confusionMatrixWrap").innerHTML = html;
 }
 
-// --- Tab 4: SQLite Audit Log ---
+// --- Tab 4: Audit Log ---
 async function loadAuditHistory() {
-  const res = await fetch("/api/history?limit=12");
-  const { records, summary } = await res.json();
+  const { records, summary } = runtimeMode === "api"
+    ? await (await fetch("api/history?limit=12")).json()
+    : readLocalHistory(12);
 
   document.getElementById("auditSummary").innerHTML = `
     <div class="stat-box"><span>Total Checks</span><strong>${summary.total}</strong></div>
@@ -455,8 +795,9 @@ document.getElementById("refreshHistoryBtn").addEventListener("click", loadAudit
 
 // --- Helpline Modal ---
 async function loadHelplinesModal() {
-  const res = await fetch("/api/helplines");
-  const { helplines } = await res.json();
+  const helplines = runtimeMode === "api"
+    ? (await (await fetch("api/helplines")).json()).helplines
+    : STATIC_HELPLINES;
   renderHelplines("modalHelplines", helplines);
 }
 
@@ -477,7 +818,6 @@ function drawLineChart(canvasId, seriesList, yMax = 100) {
 
   ctx.clearRect(0, 0, w, h);
 
-  // Grid lines
   ctx.strokeStyle = "#1f2e48";
   ctx.lineWidth = 1;
   ctx.fillStyle = "#8aa0c2";
@@ -493,7 +833,6 @@ function drawLineChart(canvasId, seriesList, yMax = 100) {
     ctx.fillText(String(labelVal), 4, y + 4);
   }
 
-  // Series
   seriesList.forEach((series, sIdx) => {
     const data = series.data;
     if (!data || data.length === 0) return;
@@ -512,7 +851,6 @@ function drawLineChart(canvasId, seriesList, yMax = 100) {
     });
     ctx.stroke();
 
-    // Points
     ctx.fillStyle = series.color;
     data.forEach((val, idx) => {
       const x = data.length === 1
@@ -524,7 +862,6 @@ function drawLineChart(canvasId, seriesList, yMax = 100) {
       ctx.fill();
     });
 
-    // Legend
     ctx.fillStyle = series.color;
     ctx.fillRect(pad + sIdx * 130, 8, 10, 10);
     ctx.fillStyle = "#cbd5e1";

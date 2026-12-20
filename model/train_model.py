@@ -266,8 +266,57 @@ def train_and_save() -> dict:
     with open(metrics_path, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
 
+    export_browser_bundle(model, scaler, metrics)
+
     print(f"4/4 Done! Test Accuracy: {acc * 100:.2f}% | Metrics saved to {metrics_path}")
     return metrics
+
+
+def export_browser_bundle(model: keras.Model, scaler: StandardScaler, metrics: dict) -> Path:
+    """Export trained Keras Dense layers & scaler params so browser JS runs identical inference."""
+    static_dir = BASE_DIR / "static"
+    static_dir.mkdir(parents=True, exist_ok=True)
+
+    dense_layers = []
+    for layer in model.layers:
+        if isinstance(layer, layers.Dense):
+            w, b = layer.get_weights()
+            act = layer.activation.__name__
+            dense_layers.append(
+                {
+                    "name": layer.name,
+                    "activation": act,
+                    "weights": [[round(float(val), 6) for val in row] for row in w],
+                    "bias": [round(float(val), 6) for val in b],
+                }
+            )
+
+    bundle = {
+        "model_name": metrics["model_name"],
+        "feature_names": FEATURE_NAMES,
+        "class_labels": [CLASS_LABELS[i] for i in range(3)],
+        "scaler": {
+            "mean": [round(float(v), 6) for v in scaler.mean_],
+            "scale": [round(float(v), 6) for v in scaler.scale_],
+        },
+        "layers": dense_layers,
+        "metrics": metrics,
+    }
+
+    bundle_path = static_dir / "model_bundle.json"
+    with open(bundle_path, "w", encoding="utf-8") as f:
+        json.dump(bundle, f)
+    print(f"    Exported browser NN weights to {bundle_path}")
+    return bundle_path
+
+
+def export_existing_model_bundle() -> Path:
+    """Export browser bundle from the already-trained model artifacts on disk."""
+    model = keras.models.load_model(MODEL_DIR / "safegate_nn.keras")
+    scaler = joblib.load(MODEL_DIR / "scaler.joblib")
+    with open(MODEL_DIR / "metrics.json", "r", encoding="utf-8") as f:
+        metrics = json.load(f)
+    return export_browser_bundle(model, scaler, metrics)
 
 
 if __name__ == "__main__":
