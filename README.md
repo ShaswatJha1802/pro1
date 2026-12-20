@@ -2,7 +2,8 @@
 
 A 1st-year engineering Deep Learning + Full-Stack Web Application designed to protect vulnerable users from gambling-induced financial ruin and suicide by evaluating behavioral, financial, and emotional **fitness to play** *before* unlocking wagering/deposit access.
 
-**Repository:** https://github.com/ShaswatJha1802/pro1
+**Repository:** https://github.com/ShaswatJha1802/pro1  
+**Live Demo (Hugging Face Space):** https://huggingface.co/spaces/CodePaglu/pro1
 
 > **Disclaimer:** This is an educational & preventive engineering prototype using synthetic behavioral data. It is not a substitute for professional medical or clinical diagnosis. If you or someone you know is in distress, call **14416** (India Tele-MANAS), **1800-599-0019** (KIRAN), or **988** (US/Canada).
 
